@@ -22,6 +22,13 @@ abstract class callingABstractedmETHOD {
                     IO.println(a*b);
                 }
              }
+             // divsion
+             class  Div extends callingABstractedmETHOD{
+                void result (){
+                    int a=72, b=9;
+                    IO.println(72/9);
+                }
+             }
             // driver class
             void  main(){
                 callingABstractedmETHOD f1= new Add(); 
@@ -31,6 +38,8 @@ abstract class callingABstractedmETHOD {
              f2.result();
              callingABstractedmETHOD f3 = new Mul();
              f3.result();
+             callingABstractedmETHOD f4 = new Div();
+             f4.result();
 
             }
             
