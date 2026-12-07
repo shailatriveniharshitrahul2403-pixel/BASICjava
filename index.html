@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Human Reproduction - Biology Teaching</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #eef4fa;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+}
+
+h1 { color: #183b63; }
+
+.container {
+    max-width: 850px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+}
+
+svg {
+    width: 100%;
+    max-width: 650px;
+    background: #fafafa;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+}
+
+.organ {
+    fill: #f3b6a9;
+    stroke: #873d49;
+    stroke-width: 3;
+}
+
+.sperm {
+    fill: #1479d0;
+}
+
+button {
+    padding: 12px 22px;
+    margin: 8px;
+    border: none;
+    background: #1769aa;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+button:hover { background: #0c4778; }
+
+#description {
+    font-size: 18px;
+    color: #24415c;
+    min-height: 55px;
+    margin-top: 15px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Human Reproductive System</h1>
+<h3>Pathway of Sperm and Fertilisation</h3>
+
+<p>
+Educational anatomical animation for biology students.
+</p>
+
+<svg viewBox="0 0 650 440">
+
+<!-- Female reproductive anatomy -->
+<path class="organ"
+d="M360 85
+C310 55 280 100 300 145
+L320 205
+L320 275
+Q355 310 390 275
+L390 205
+L410 145
+C430 100 400 55 360 85Z"/>
+
+<!-- Fallopian tubes -->
+<path d="M315 115 Q260 65 225 115"
+stroke="#873d49" stroke-width="12" fill="none"/>
+
+<path d="M395 115 Q450 65 485 115"
+stroke="#873d49" stroke-width="12" fill="none"/>
+
+<!-- Ovaries -->
+<ellipse cx="220" cy="115" rx="23" ry="15"
+class="organ"/>
+<ellipse cx="490" cy="115" rx="23" ry="15"
+class="organ"/>
+
+<!-- Cervix -->
+<rect x="338" y="270" width="45" height="45"
+rx="12" class="organ"/>
+
+<!-- Vagina -->
+<path d="M345 310 L345 390 L375 390 L375 310"
+fill="#e8a0a9" stroke="#873d49" stroke-width="3"/>
+
+<!-- Male reproductive pathway (schematic) -->
+<ellipse cx="90" cy="335" rx="20" ry="27"
+fill="#f1c77d" stroke="#8c6330" stroke-width="3"/>
+
+<path d="M90 307 Q100 260 130 240"
+stroke="#d69a43" stroke-width="7" fill="none"/>
+
+<path d="M130 240 Q180 220 220 250"
+stroke="#d69a43" stroke-width="7" fill="none"/>
+
+<path d="M220 250 Q270 280 345 350"
+stroke="#d69a43" stroke-width="5"
+stroke-dasharray="7 5" fill="none"/>
+
+<!-- Sperm -->
+<g id="sperm">
+<circle cx="100" cy="335" r="6" class="sperm"/>
+<path d="M94 335 Q80 325 72 340"
+stroke="#1479d0" stroke-width="2" fill="none"/>
+</g>
+
+<!-- Labels -->
+<g font-size="14" fill="#222">
+<text x="345" y="45">Uterus</text>
+<text x="170" y="75">Fallopian tube</text>
+<text x="185" y="150">Ovary</text>
+<text x="400" y="150">Ovary</text>
+<text x="390" y="290">Cervix</text>
+<text x="390" y="360">Vagina</text>
+<text x="40" y="390">Testis (schematic)</text>
+<text x="35" y="225">Sperm pathway</text>
+</g>
+
+</svg>
+
+<div>
+<button onclick="startAnimation()">Start Animation</button>
+<button onclick="pauseAnimation()">Pause</button>
+<button onclick="resetAnimation()">Reset</button>
+</div>
+
+<div id="description">
+Press Start Animation to begin the lesson.
+</div>
+
+</div>
+
+<script>
+
+let step = 0;
+let timer = null;
+
+const lessons = [
+"Sperm are produced in the seminiferous tubules of the testes.",
+"Sperm mature and are stored in the epididymis.",
+"Sperm travel through the vas deferens.",
+"Secretions from reproductive glands combine with sperm to form semen.",
+"During ejaculation, semen passes through the urethra and exits the penis.",
+"During vaginal intercourse, semen may be deposited in the vagina.",
+"Sperm can travel through the cervix into the uterus.",
+"Sperm may enter the fallopian tube.",
+"Fertilisation may occur when a sperm joins an egg."
+];
+
+function showStep() {
+    document.getElementById("description").innerText =
+        "Step " + (step + 1) + ": " + lessons[step];
+
+    const sperm = document.getElementById("sperm");
+
+    const positions = [
+        [100,335], [110,300], [145,250],
+        [200,250], [270,290], [350,350],
+        [350,290], [400,150], [450,115]
+    ];
+
+    sperm.setAttribute("transform",
+        `translate(${positions[step][0]-100},
+        ${positions[step][1]-335})`);
+}
+
+function startAnimation() {
+    if (timer) return;
+
+    showStep();
+
+    timer = setInterval(() => {
+        step++;
+
+        if (step >= lessons.length) {
+            clearInterval(timer);
+            timer = null;
+            document.getElementById("description").innerText =
+                "Lesson completed! Fertilisation is possible if an egg is present.";
+            return;
+        }
+
+        showStep();
+    }, 2500);
+}
+
+function pauseAnimation() {
+    clearInterval(timer);
+    timer = null;
+}
+
+function resetAnimation() {
+    pauseAnimation();
+    step = 0;
+
+    document.getElementById("sperm")
+        .setAttribute("transform", "translate(0,0)");
+
+    document.getElementById("description").innerText =
+        "Press Start Animation to begin the lesson.";
+}
+
+</script>
+
+</body>
+</html>

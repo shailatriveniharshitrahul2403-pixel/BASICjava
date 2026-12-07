@@ -1,0 +1,364 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Reproductive Anatomy Simulator</title>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+body {
+  margin: 0;
+  background: #101827;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+header { padding: 15px; }
+#scene { height: 65vh; min-height: 400px; }
+.controls {
+  background: #1b2b42;
+  padding: 18px;
+}
+button {
+  padding: 12px 18px;
+  margin: 5px;
+  border: 0;
+  border-radius: 7px;
+  background: #2678d4;
+  color: white;
+  cursor: pointer;
+}
+button:hover { background: #14549b; }
+#info { color: #b9d9ff; padding: 12px; }
+label { margin: 8px; display: inline-block; }
+input { width: 65px; padding: 8px; }
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>3D Human Reproductive Anatomy</h2>
+<p>Clinical anatomical teaching simulation</p>
+</header>
+
+<div id="scene"></div>
+
+<div class="controls">
+  <button id="play">▶ Play</button>
+  <button id="pause">⏸ Pause</button>
+  <button id="reset">↺ Reset</button>
+  <button id="slow">Slow Motion</button>
+  <button id="normal">Normal Speed</button>
+
+  <p id="info">Model loaded. Rotate with mouse and scroll to zoom.</p>
+
+  <label>
+    Animation cycle (seconds):
+    <input id="duration" type="number" value="4" min="1" max="30">
+  </label>
+
+  <button id="apply">Apply</button>
+</div>
+
+<script type="module">
+
+import * as THREE from 'three';
+import { OrbitControls } from
+'three/addons/controls/OrbitControls.js';
+
+// SCENE
+
+const container = document.getElementById('scene');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101827);
+
+const camera = new THREE.PerspectiveCamera(
+  45,
+  container.clientWidth / container.clientHeight,
+  0.1,
+  100
+);
+
+camera.position.set(4, 1, 8);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+// LIGHTS
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x536080, 2));
+
+const light = new THREE.DirectionalLight(0xffffff, 3);
+light.position.set(4, 6, 5);
+scene.add(light);
+
+// MATERIALS
+
+const tissue = new THREE.MeshStandardMaterial({
+  color: 0xd98291,
+  roughness: 0.7
+});
+
+const canalMaterial = new THREE.MeshStandardMaterial({
+  color: 0xe9a5ae,
+  roughness: 0.8
+});
+
+const bladderMaterial = new THREE.MeshStandardMaterial({
+  color: 0x70b9df
+});
+
+const insertedMaterial = new THREE.MeshStandardMaterial({
+  color: 0xc99b83,
+  roughness: 0.75
+});
+
+// GROUP
+
+const anatomy = new THREE.Group();
+scene.add(anatomy);
+
+// SPHERE FUNCTION
+
+function sphere(parent, x, y, z, sx, sy, sz, material) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 32, 32),
+    material
+  );
+
+  mesh.position.set(x, y, z);
+  mesh.scale.set(sx, sy, sz);
+  parent.add(mesh);
+
+  return mesh;
+}
+
+// TUBE FUNCTION
+
+function tube(parent, points, radius, material) {
+  const curve = new THREE.CatmullRomCurve3(
+    points.map(p => new THREE.Vector3(...p))
+  );
+
+  const mesh = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 48, radius, 16, false),
+    material
+  );
+
+  parent.add(mesh);
+  return mesh;
+}
+
+// LABEL FUNCTION
+
+function label(text, x, y, z) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 100;
+
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.font = 'bold 36px Arial';
+  ctx.fillText(text, 10, 65);
+
+  const texture = new THREE.CanvasTexture(canvas);
+
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true
+    })
+  );
+
+  sprite.position.set(x, y, z);
+  sprite.scale.set(2.3, 0.45, 1);
+
+  anatomy.add(sprite);
+}
+
+// FEMALE ANATOMY
+
+// Uterus
+sphere(anatomy, 0, 1, 0, 0.75, 0.95, 0.48, tissue);
+
+// Cervix
+sphere(anatomy, 0, -0.05, 0, 0.30, 0.4, 0.3, tissue);
+
+// Vaginal canal
+tube(anatomy, [
+  [0, -0.35, 0],
+  [0, -0.8, 0],
+  [0, -1.35, 0],
+  [0, -1.9, 0],
+  [0, -2.3, 0]
+], 0.22, canalMaterial);
+
+// Fallopian tubes
+tube(anatomy, [
+  [-0.4, 1.6, 0],
+  [-0.9, 1.95, 0],
+  [-1.5, 1.7, 0]
+], 0.1, tissue);
+
+tube(anatomy, [
+  [0.4, 1.6, 0],
+  [0.9, 1.95, 0],
+  [1.5, 1.7, 0]
+], 0.1, tissue);
+
+// Ovaries
+sphere(anatomy, -1.55, 1.7, 0, 0.3, 0.22, 0.25, tissue);
+sphere(anatomy, 1.55, 1.7, 0, 0.3, 0.22, 0.25, tissue);
+
+// Bladder
+sphere(anatomy, -0.85, -0.3, 0.5, 0.4, 0.55, 0.35, bladderMaterial);
+
+// ANATOMICAL LABELS
+
+label('UTERUS', 0, 2.35, 0);
+label('CERVIX', 0.7, 0, 0);
+label('VAGINAL CANAL', 1.25, -1.45, 0);
+label('OVARY', -1.9, 2, 0);
+label('BLADDER', -1.8, -0.4, 0.5);
+label('FALLOPIAN TUBE', 1.9, 2, 0);
+
+// SIMPLIFIED CLINICAL ANATOMICAL MODEL
+// Neutral schematic representation, not a realistic genital model.
+
+const inserted = new THREE.Group();
+
+// Main elongated anatomical teaching structure
+const shaft = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.12, 0.15, 2.0, 32),
+  insertedMaterial
+);
+
+inserted.add(shaft);
+
+// Rounded end
+const roundedEnd = new THREE.Mesh(
+  new THREE.SphereGeometry(0.14, 24, 24),
+  insertedMaterial
+);
+
+roundedEnd.position.y = 1.0;
+inserted.add(roundedEnd);
+
+// Starting position: schematic inserted configuration
+inserted.position.set(0, -2.15, 0.22);
+
+anatomy.add(inserted);
+
+// ANIMATION
+
+let playing = false;
+let elapsed = 0;
+let speed = 1;
+let duration = 4;
+
+const startY = -2.15;
+const movementDistance = 0.25;
+
+function play() {
+  playing = true;
+  document.getElementById('info').innerText =
+    'Anatomical movement demonstration playing.';
+}
+
+function pause() {
+  playing = false;
+  document.getElementById('info').innerText =
+    'Animation paused.';
+}
+
+function reset() {
+  playing = false;
+  elapsed = 0;
+  inserted.position.y = startY;
+
+  document.getElementById('info').innerText =
+    'Reset to initial anatomical position.';
+}
+
+function slow() {
+  speed = 0.25;
+}
+
+function normal() {
+  speed = 1;
+}
+
+function applyDuration() {
+  const value = Number(document.getElementById('duration').value);
+
+  if (Number.isFinite(value) && value >= 1 && value <= 30) {
+    duration = value;
+    elapsed = 0;
+    document.getElementById('info').innerText =
+      'Animation duration updated to ' + duration + ' seconds.';
+  }
+}
+
+document.getElementById('play').onclick = play;
+document.getElementById('pause').onclick = pause;
+document.getElementById('reset').onclick = reset;
+document.getElementById('slow').onclick = slow;
+document.getElementById('normal').onclick = normal;
+document.getElementById('apply').onclick = applyDuration;
+
+// RENDER LOOP
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const delta = Math.min(clock.getDelta(), 0.05);
+
+  if (playing) {
+    elapsed += delta * speed;
+
+    const phase = (elapsed / duration) * Math.PI * 2;
+
+    inserted.position.y =
+      startY + movementDistance * (0.5 - 0.5 * Math.cos(phase));
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+animate();
+
+// RESPONSIVE WINDOW
+
+window.addEventListener('resize', () => {
+  const width = container.clientWidth;
+  const height = container.clientHeight;
+
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(width, height);
+});
+
+</script>
+</body>
+</html>

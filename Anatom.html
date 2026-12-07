@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Medical Teaching: Sagittal Pelvic Anatomy (Schematic)</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    svg { border: 1px solid #ccc; background: #fff; }
+    .label { font-size: 14px; fill: #111; }
+    .leader { stroke: #333; stroke-width: 1; }
+    .organ { stroke: #333; stroke-width: 2; }
+    .note { max-width: 800px; font-size: 14px; color: #333; }
+  </style>
+</head>
+<body>
+  <h2>Schematic Sagittal Pelvic Anatomy — Teaching Diagram</h2>
+  <p class="note">
+    This is a simplified, non-explicit schematic for medical education.
+    Use with approved anatomical atlases and supervised clinical models.
+  </p>
+
+  <svg width="820" height="520" viewBox="0 0 820 520" role="img"
+       aria-label="Schematic sagittal pelvic anatomy with labels">
+    <!-- Body outline / pelvis schematic -->
+    <path d="M120,80 C220,40 360,40 460,80 L520,180
+             C560,260 560,360 520,440 L420,480
+             C300,500 180,480 120,420 Z"
+          fill="#f7f7f7" stroke="#bbb" stroke-width="2"/>
+
+    <!-- Pubic bone -->
+    <path d="M250,250 C290,230 330,230 360,250 L350,290
+             C320,275 285,275 260,290 Z"
+          fill="#e8e8e8" class="organ"/>
+    <text x="215" y="225" class="label">Pubic bone</text>
+
+    <!-- Bladder -->
+    <ellipse cx="330" cy="210" rx="55" ry="35" fill="#dbeafe" class="organ"/>
+    <text x="290" y="170" class="label">Bladder</text>
+
+    <!-- Uterus -->
+    <path d="M420,210 C455,190 495,195 515,225
+             C500,255 470,270 440,260
+             C425,250 415,230 420,210 Z"
+          fill="#fde2e4" class="organ"/>
+    <text x="500" y="185" class="label">Uterus</text>
+
+    <!-- Cervix -->
+    <rect x="430" y="260" width="34" height="35" rx="10"
+          fill="#f8c9cc" class="organ"/>
+    <text x="475" y="285" class="label">Cervix</text>
+
+    <!-- Vagina canal -->
+    <path d="M440,295 C430,340 430,390 450,430
+             L485,430 C470,385 470,340 465,295 Z"
+          fill="#fbcfe8" class="organ"/>
+    <text x="500" y="390" class="label">Vagina (muscular canal)</text>
+
+    <!-- Vaginal opening / introitus -->
+    <ellipse cx="468" cy="438" rx="28" ry="10"
+             fill="#f9a8d4" class="organ"/>
+    <text x="505" y="455" class="label">Vaginal opening</text>
+
+    <!-- Vulva external area -->
+    <path d="M445,455 C460,470 485,470 500,455"
+          fill="none" stroke="#be185d" stroke-width="3"/>
+    <text x="515" y="480" class="label">Vulva (external)</text>
+
+    <!-- Rectum -->
+    <path d="M560,250 C600,300 600,390 565,450
+             L535,450 C565,390 560,310 530,260 Z"
+          fill="#e5e7eb" class="organ"/>
+    <text x="605" y="360" class="label">Rectum</text>
+
+    <!-- Urethra -->
+    <path d="M355,240 C370,270 390,290 420,300"
+          fill="none" stroke="#2563eb" stroke-width="3"/>
+    <text x="330" y="315" class="label">Urethra</text>
+
+    <!-- Labels with leader lines -->
+    <line x1="215" y1="230" x2="270" y2="255" class="leader"/>
+    <line x1="500" y1="195" x2="475" y2="220" class="leader"/>
+    <line x1="500" y1="285" x2="455" y2="275" class="leader"/>
+    <line x1="500" y1="390" x2="460" y2="370" class="leader"/>
+    <line x1="505" y1="450" x2="475" y2="438" class="leader"/>
+    <line x1="605" y1="360" x2="575" y2="350" class="leader"/>
+
+    <!-- Orientation note -->
+    <text x="40" y="500" class="label">Schematic only — not to scale</text>
+  </svg>
+</body>
+</html>

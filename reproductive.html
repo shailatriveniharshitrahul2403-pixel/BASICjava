@@ -1,0 +1,239 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Human Reproductive Anatomy</title>
+
+<style>
+body {
+  margin: 0;
+  background: #101827;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+h2 { padding: 12px; }
+#scene {
+  width: 100%;
+  height: 65vh;
+}
+.controls {
+  padding: 15px;
+}
+button {
+  padding: 12px 20px;
+  margin: 5px;
+  border: none;
+  border-radius: 8px;
+  background: #2678d4;
+  color: white;
+  cursor: pointer;
+}
+#info {
+  padding: 15px;
+  color: #b9d9ff;
+}
+</style>
+</head>
+
+<body>
+
+<h2>3D Human Reproductive Anatomy</h2>
+<div id="scene"></div>
+
+<div class="controls">
+  <button onclick="play()">Play</button>
+  <button onclick="pause()">Pause</button>
+  <button onclick="reset()">Reset</button>
+  <button onclick="slow()">Slow Motion</button>
+</div>
+
+<div id="info">
+  Rotate the model using your mouse.
+  Scroll to zoom.
+</div>
+
+<script type="module">
+
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+import { OrbitControls } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101827);
+
+const camera = new THREE.PerspectiveCamera(
+  45, window.innerWidth/(window.innerHeight*0.65), 0.1, 100
+);
+camera.position.set(5, 4, 9);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight*0.65);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.getElementById("scene").appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x536080,2));
+
+const light = new THREE.DirectionalLight(0xffffff,2);
+light.position.set(5,8,5);
+scene.add(light);
+
+function material(color, opacity=1) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    transparent: opacity < 1,
+    opacity,
+    roughness: 0.65
+  });
+}
+
+function organ(x,y,z,sx,sy,sz,color) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1,32,32),
+    material(color)
+  );
+  mesh.position.set(x,y,z);
+  mesh.scale.set(sx,sy,sz);
+  scene.add(mesh);
+  return mesh;
+}
+
+function tube(points,radius,color) {
+  const curve = new THREE.CatmullRomCurve3(
+    points.map(p=>new THREE.Vector3(...p))
+  );
+  const mesh = new THREE.Mesh(
+    new THREE.TubeGeometry(curve,50,radius,12,false),
+    material(color)
+  );
+  scene.add(mesh);
+  return mesh;
+}
+
+// Uterus
+organ(0,1,0,0.85,1.15,0.5,0xd77b88);
+
+// Cervix
+organ(0,-0.25,0,0.34,0.5,0.34,0xc66b80);
+
+// Vaginal canal: schematic
+tube([
+  [0,-0.45,0],
+  [0,-1,0],
+  [0,-1.7,0]
+],0.23,0xe99ca9);
+
+// Fallopian tubes
+tube([
+  [-0.45,1.6,0],
+  [-1.1,2,0],
+  [-1.7,1.8,0]
+],0.12,0xd77b88);
+
+tube([
+  [0.45,1.6,0],
+  [1.1,2,0],
+  [1.7,1.8,0]
+],0.12,0xd77b88);
+
+// Ovaries
+organ(-1.8,1.8,0,0.35,0.25,0.3,0xeab36f);
+organ(1.8,1.8,0,0.35,0.25,0.3,0xeab36f);
+
+// Bladder
+organ(-1.1,-0.3,0.3,0.48,0.6,0.45,0x75bce7);
+
+// Transparent pelvic region
+const pelvis = new THREE.Mesh(
+  new THREE.TorusGeometry(2.4,0.12,12,80),
+  material(0xc7d6e8,0.3)
+);
+pelvis.position.y=-0.3;
+scene.add(pelvis);
+
+// Educational labels
+function label(text,x,y,z) {
+  const canvas = document.createElement("canvas");
+  canvas.width=512;
+  canvas.height=100;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="white";
+  ctx.font="bold 42px Arial";
+  ctx.fillText(text,10,65);
+
+  const texture=new THREE.CanvasTexture(canvas);
+  const sprite=new THREE.Sprite(
+    new THREE.SpriteMaterial({map:texture,transparent:true})
+  );
+  sprite.position.set(x,y,z);
+  sprite.scale.set(2,0.4,1);
+  scene.add(sprite);
+}
+
+label("UTERUS",0,2.7,0);
+label("CERVIX",0,-0.2,0);
+label("VAGINAL CANAL",1,-1.3,0);
+label("BLADDER",-1.6,-0.5,0.3);
+label("OVARY",-2.2,2,0);
+
+let running=false;
+let speed=1;
+let time=0;
+
+// Schematic educational movement indicator
+const marker=organ(0,-1.2,0.2,0.12,0.12,0.12,0x35aaff);
+
+function play() {
+  running=true;
+  document.getElementById("info").innerText=
+  "Animation playing: anatomical pathway demonstration.";
+}
+
+function pause() {
+  running=false;
+  document.getElementById("info").innerText="Animation paused.";
+}
+
+function reset() {
+  running=false;
+  time=0;
+  marker.position.set(0,-1.2,0.2);
+  document.getElementById("info").innerText="Model reset.";
+}
+
+function slow() {
+  speed=0.25;
+  document.getElementById("info").innerText=
+  "Slow-motion educational mode.";
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  if(running) {
+    time+=0.015*speed;
+    marker.position.y=-1.2+0.35*Math.sin(time);
+  }
+
+  controls.update();
+  renderer.render(scene,camera);
+}
+
+animate();
+
+window.addEventListener("resize",()=>{
+  camera.aspect=window.innerWidth/(window.innerHeight*0.65);
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight*0.65);
+});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Schematic Pelvic Anatomy — Teaching Model</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
+  #app { position: fixed; inset: 0; background: #f1f5f9; }
+  .panel {
+    position: absolute; top: 16px; left: 16px; z-index: 10;
+    background: rgba(255,255,255,0.94); border: 1px solid #cbd5e1;
+    border-radius: 12px; padding: 14px 16px; max-width: 340px;
+    box-shadow: 0 6px 18px rgba(15,23,42,0.12); font-size: 13px; color: #0f172a;
+  }
+  .panel h1 { font-size: 16px; margin: 0 0 6px; }
+  .panel p { margin: 6px 0; color: #475569; line-height: 1.45; }
+  .note {
+    background: #fff7ed; border-left: 4px solid #f97316;
+    padding: 8px 10px; border-radius: 6px; color: #7c2d12;
+    font-size: 12px; margin-top: 8px;
+  }
+  label.row { display: flex; align-items: center; gap: 8px; margin: 8px 0; cursor: pointer; }
+  input[type=range] { width: 100%; }
+  .hud {
+    position: absolute; bottom: 16px; left: 16px; z-index: 10;
+    background: rgba(15,23,42,0.86); color: #e2e8f0; padding: 8px 12px;
+    border-radius: 8px; font-size: 13px; min-width: 200px;
+  }
+  .lbl {
+    color: #0f172a; background: rgba(255,255,255,0.92);
+    border: 1px solid #94a3b8; border-radius: 6px;
+    padding: 2px 6px; font-size: 11px; font-weight: 600;
+    white-space: nowrap; pointer-events: none;
+  }
+  .lbl.hidden { display: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div class="panel">
+  <h1>3D Schematic Pelvic Anatomy</h1>
+  <p>Drag to orbit • scroll to zoom • right-drag to pan. Hover organs to identify them.</p>
+  <label class="row"><input type="checkbox" id="toggleLabels" checked> Show labels</label>
+  <label class="row" style="display:block;">
+    Tissue stretch (schematic)
+    <input type="range" id="stretch" min="0" max="100" value="0">
+    <span id="stretchVal" style="font-size:12px;color:#475569;">0%</span>
+  </label>
+  <div class="note">
+    Teaching model only. Non-explicit schematic — not to scale, not for diagnosis,
+    and does not depict sexual penetration. Use with approved anatomical atlases and supervised models.
+  </div>
+</div>
+
+<div class="hud" id="hud">Hover an organ to identify it.</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* ---------- Setup ---------- */
+const app = document.getElementById('app');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf1f5f9);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 500);
+camera.position.set(9, 6, 11);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+app.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(innerWidth, innerHeight);
+labelRenderer.domElement.style.position = 'absolute';
+labelRenderer.domElement.style.top = '0';
+labelRenderer.domElement.style.left = '0';
+labelRenderer.domElement.style.pointerEvents = 'none';
+app.appendChild(labelRenderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 0, 0);
+controls.minDistance = 6;
+controls.maxDistance = 30;
+
+/* ---------- Lights ---------- */
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 1.4);
+key.position.set(6, 10, 8);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.55);
+fill.position.set(-8, -4, -6);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xbfdbfe, 0.5);
+rim.position.set(0, 6, -10);
+scene.add(rim);
+
+/* ---------- Grid ---------- */
+const grid = new THREE.GridHelper(20, 20, 0xcbd5e1, 0xe2e8f0);
+grid.position.y = -4;
+scene.add(grid);
+
+/* ---------- Helpers ---------- */
+const organs = [];
+const labels = [];
+
+function register(mesh, name, labelText, labelOffset) {
+  mesh.userData.name = name;
+  organs.push(mesh);
+  scene.add(mesh);
+
+  const div = document.createElement('div');
+  div.className = 'lbl';
+  div.textContent = labelText || name;
+  const label = new CSS2DObject(div);
+  label.position.copy(labelOffset || new THREE.Vector3());
+  mesh.add(label);
+  labels.push(label);
+  return mesh;
+}
+
+function mat(color, opacity = 0.85, metalness = 0.05, roughness = 0.6) {
+  return new THREE.MeshStandardMaterial({
+    color, transparent: opacity < 1, opacity,
+    metalness, roughness, side: THREE.DoubleSide
+  });
+}
+
+/* ---------- Anatomy (schematic, non-explicit) ---------- */
+/* Coordinate convention: +Y up, +Z anterior, -Z posterior. */
+
+// Pelvic floor / support plane
+const pelvicFloor = new THREE.Mesh(
+  new THREE.CylinderGeometry(4.2, 4.6, 0.25, 48),
+  mat(0xe2e8f0, 0.45)
+);
+pelvicFloor.position.set(0, -3.2, 0);
+scene.add(pelvicFloor);
+
+// Pubic symphysis (bony landmark)
+const pubic = new THREE.Mesh(
+  new THREE.BoxGeometry(1.9, 1.0, 0.9),
+  mat(0xe2e8f0, 0.95, 0.0, 0.9)
+);
+pubic.position.set(0, 0.4, 2.1);
+pubic.rotation.x = THREE.MathUtils.degToRad(-12);
+register(pubic, 'Pubic symphysis — anterior bony landmark',
+  'Pubic symphysis', new THREE.Vector3(0, 0.9, 0.6));
+
+// Bladder
+const bladder = new THREE.Mesh(
+  new THREE.SphereGeometry(0.95, 32, 24),
+  mat(0x93c5fd, 0.65)
+);
+bladder.scale.set(1, 0.85, 0.9);
+bladder.position.set(0, 1.25, 1.15);
+register(bladder, 'Urinary bladder — anterior to vagina and uterus',
+  'Bladder', new THREE.Vector3(0, 1.25, 0.2));
+
+// Urethra
+const urethra = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.12, 0.12, 1.9, 16, 1, true),
+  mat(0x2563eb, 0.6)
+);
+urethra.position.set(0, -0.1, 1.75);
+urethra.rotation.x = THREE.MathUtils.degToRad(14);
+register(urethra, 'Urethra — anterior to the vaginal canal',
+  'Urethra', new THREE.Vector3(0.7, 0.2, 0));
+
+// Uterus (anteverted schematic)
+const uterusGroup = new THREE.Group();
+const uterusBody = new THREE.Mesh(
+  new THREE.SphereGeometry(1.0, 32, 24),
+  mat(0xf8a5b2, 0.8)
+);
+uterusBody.scale.set(1.15, 1.0, 0.85);
+const uterusFundus = new THREE.Mesh(
+  new THREE.SphereGeometry(0.75, 24, 18),
+  mat(0xf8a5b2, 0.8)
+);
+uterusFundus.position.set(0, 0.55, -0.35);
+uterusGroup.add(uterusBody, uterusFundus);
+uterusGroup.position.set(0, 1.55, -0.55);
+uterusGroup.rotation.x = THREE.MathUtils.degToRad(-22);
+register(uterusGroup, 'Uterus — muscular organ; not entered during vaginal intercourse',
+  'Uterus', new THREE.Vector3(0, 1.6, 0));
+
+// Cervix
+const cervix = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.42, 0.36, 0.85, 24, 1, true),
+  mat(0xf472b6, 0.85)
+);
+cervix.position.set(0, 0.45, -0.55);
+register(cervix, 'Cervix — lower part of uterus; opens into the vaginal canal',
+  'Cervix', new THREE.Vector3(0.9, 0, 0));
+
+// Vaginal canal (semi-transparent tube)
+const vaginaGroup = new THREE.Group();
+const vaginaCanal = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.62, 0.55, 3.0, 40, 1, true),
+  mat(0xf9a8d4, 0.45)
+);
+vaginaCanal.position.set(0, -1.3, -0.55);
+vaginaGroup.add(vaginaCanal);
+
+// Vaginal wall outline rings (rugae hint)
+const rugaeRings = [];
+for (let i = 0; i < 6; i++) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.63, 0.03, 8, 40),
+    new THREE.MeshStandardMaterial({ color: 0xbe185d, transparent: true, opacity: 0.55 })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0, 0.2 - i * 0.55, -0.55);
+  vaginaGroup.add(ring);
+  rugaeRings.push(ring);
+}
+register(vaginaGroup, 'Vagina — muscular canal; stretches; not a straight tube',
+  'Vagina', new THREE.Vector3(1.35, -1.2, 0));
+
+// Vaginal opening (introitus) marker
+const introitus = new THREE.Mesh(
+  new THREE.TorusGeometry(0.6, 0.09, 16, 48),
+  mat(0xf472b6, 0.95)
+);
+introitus.rotation.x = Math.PI / 2;
+introitus.position.set(0, -2.85, -0.55);
+register(introitus, 'Vaginal opening (introitus) — entrance to the vaginal canal',
+  'Vaginal opening', new THREE.Vector3(1.0, -0.2, 0));
+
+// Vulva (external schematic arc)
+const vulva = new THREE.Mesh(
+  new THREE.TorusGeometry(0.95, 0.1, 12, 60, Math.PI),
+  mat(0xbe185d, 0.9)
+);
+vulva.rotation.x = Math.PI / 2;
+vulva.rotation.z = Math.PI;
+vulva.position.set(0, -3.0, -0.5);
+register(vulva, 'Vulva — external genital structures',
+  'Vulva (external)', new THREE.Vector3(1.2, -0.3, 0));
+
+// Rectum (posterior)
+const rectum = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.55, 0.6, 3.6, 24, 1, true),
+  mat(0x9ca3af, 0.5)
+);
+rectum.position.set(0, -0.3, -1.85);
+rectum.rotation.x = THREE.MathUtils.degToRad(6);
+register(rectum, 'Rectum — posterior to the vagina',
+  'Rectum', new THREE.Vector3(-1.1, 0.4, 0));
+
+// Anus marker
+const anus = new THREE.Mesh(
+  new THREE.TorusGeometry(0.28, 0.08, 12, 32),
+  mat(0x64748b, 0.9)
+);
+anus.rotation.x = Math.PI / 2;
+anus.position.set(0, -2.95, -1.75);
+register(anus, 'Anus — separate from the vaginal opening',
+  'Anus', new THREE.Vector3(-0.9, -0.2, 0));
+
+/* ---------- Stretch control ---------- */
+const stretchInput = document.getElementById('stretch');
+const stretchVal = document.getElementById('stretchVal');
+
+let stretch = 0;
+function applyStretch(t) {
+  // Expand canal radially; never beyond schematic
+  const s = 1 + t * 0.55;
+  vaginaCanal.scale.set(s, 1, s);
+  rugaeRings.forEach((r, i) => {
+    r.scale.set(s, s, 1);
+    r.material.opacity = 0.55 * (1 - t * 0.8);
+  });
+  introitus.scale.set(1 + t * 0.25, 1 + t * 0.25, 1);
+}
+stretchInput.addEventListener('input', () => {
+  stretch = Number(stretchInput.value) / 100;
+  stretchVal.textContent = `${stretchInput.value}%`;
+  applyStretch(stretch);
+});
+
+/* ---------- Label toggle ---------- */
+const toggleLabels = document.getElementById('toggleLabels');
+toggleLabels.addEventListener('change', () => {
+  labels.forEach(l => l.element.classList.toggle('hidden', !toggleLabels.checked));
+});
+
+/* ---------- Hover / click identification ---------- */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const hud = document.getElementById('hud');
+
+const pickable = [];
+organs.forEach(o => {
+  o.traverse(n => { if (n.isMesh) { n.userData.root = o; pickable.push(n); } });
+});
+
+let hovered = null;
+
+function highlight(obj, on) {
+  obj.traverse(n => {
+    if (!n.isMesh) return;
+    if (on) {
+      n.userData._origEmissive = n.material.emissive ? n.material.emissive.getHex() : 0x000000;
+      n.material.emissive = new THREE.Color(0x0ea5e9);
+      n.material.emissiveIntensity = 0.45;
+    } else if (n.material.emissive) {
+      n.material.emissive.setHex(n.userData._origEmissive ?? 0x000000);
+      n.material.emissiveIntensity = 1;
+    }
+  });
+}
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickable, false);
+  const root = hits.length ? hits[0].object.userData.root : null;
+
+  if (root !== hovered) {
+    if (hovered) highlight(hovered, false);
+    hovered = root;
+    if (hovered) highlight(hovered, true);
+    hud.textContent = hovered ? hovered.userData.name : 'Hover an organ to identify it.';
+  }
+});
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickable, false);
+  if (hits.length) {
+    hud.textContent = hits[0].object.userData.root.userData.name;
+  }
+});
+
+/* ---------- Resize ---------- */
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  labelRenderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- Loop ---------- */
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+
+  // gentle breathing pulse on the canal when not stretching
+  const pulse = 1 + Math.sin(performance.now() * 0.0015) * 0.012;
+  if (stretch < 0.05) {
+    vaginaCanal.scale.x = vaginaCanal.scale.z = pulse;
+  }
+
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
